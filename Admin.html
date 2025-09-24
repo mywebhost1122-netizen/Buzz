@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anime Buzz - एडमिन पैनल</title>
+    <style>
+        :root { --primary: #E50914; --secondary: #222; --background: #141414; --text-primary: #fff; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: var(--background); color: var(--text-primary); }
+        .view { display: none; padding: 20px; padding-bottom: 100px; }
+        .view.active { display: block; }
+        .container { max-width: 1200px; margin: auto; }
+        button { cursor: pointer; padding: 12px 20px; border: none; border-radius: 4px; font-weight: bold; font-size: 16px; }
+        .btn-primary { background-color: var(--primary); color: var(--text-primary); width: 100%; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        header h1 { font-size: 28px; }
+        .list-section { background-color: var(--secondary); padding: 20px; border-radius: 8px; }
+        .list-item { display: flex; align-items: center; justify-content: space-between; padding: 12px; border-radius: 4px; }
+        .list-item:nth-child(even) { background-color: #2a2a2a; }
+        .list-item-actions button { background: none; border: none; font-size: 22px; color: #aaa; margin-left: 15px; }
+        #form-view { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: var(--background); z-index: 1500; overflow-y: auto; display: none; }
+        #form-view .form-container { padding: 20px; padding-bottom: 80px; }
+        #form-view .form-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        #form-view h2 { font-size: 24px; }
+        #form-view .btn-close-form { font-size: 28px; background: none; border: none; color: var(--text-primary); }
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; z-index: 1000; }
+        .modal.active { display: flex; }
+        .modal-content { background: var(--secondary); padding: 25px; border-radius: 8px; width: 95%; max-width: 400px; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .close-btn { font-size: 28px; background: none; border: none; color: var(--text-primary); }
+        #add-choice-modal .choice-buttons { display: flex; flex-direction: column; gap: 15px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: bold; }
+        .form-group input, .form-group textarea { width: 100%; padding: 12px; border-radius: 4px; border: 1px solid #444; background-color: #333; color: var(--text-primary); font-size: 16px; }
+        .form-group textarea { resize: vertical; min-height: 100px; }
+        .bottom-action-bar { position: fixed; bottom: 0; left: 0; width: 100%; background-color: var(--secondary); display: flex; justify-content: space-around; align-items: center; padding: 10px 0; box-shadow: 0 -2px 10px rgba(0,0,0,0.5); z-index: 500; }
+        .bar-icon { background: none; border: none; color: #aaa; display: flex; flex-direction: column; align-items: center; font-size: 12px; gap: 4px; }
+        .bar-icon.active { color: var(--primary); }
+        .fab { width: 60px; height: 60px; border-radius: 50%; background-color: var(--primary); color: white; font-size: 30px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(0,0,0,0.4); transform: translateY(-20px); }
+        #loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 3000; }
+        .spinner { border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div id="banners-view" class="view active"><div class="container"><header><h1>Banners</h1></header><div class="list-section"><div id="animeBanners-list"></div></div></div></div>
+    <div id="anime-view" class="view"><div class="container"><header><h1>Anime</h1></header><div class="list-section"><div id="anime-list"></div></div></div></div>
+
+    <div id="form-view">
+        <div class="form-container container">
+            <div class="form-header"><h2 id="form-title"></h2><button class="btn-close-form" onclick="closeForm()">×</button></div>
+            <form id="main-form">
+                <input type="hidden" id="docId"><input type="hidden" id="collectionName">
+                <div class="form-group"><label for="title">Title</label><input type="text" id="title" required></div>
+                <div class="form-group"><label for="imageUrl">Image URL</label><input type="url" id="imageUrl" required></div>
+                <div class="form-group for-anime-only"><label for="category">Category</label><input type="text" id="category"></div>
+                <div class="form-group"><label for="description">Description</label><textarea id="description"></textarea></div>
+                <div class="form-group for-anime-only"><label for="language">Language</label><input type="text" id="language"></div>
+                <div class="form-group"><label for="channelBotLink">Channel Link</label><input type="url" id="channelBotLink"></div>
+                <button type="submit" class="btn-primary" style="margin-top: 20px;">Save</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="add-choice-modal" class="modal"><div class="modal-content"><div class="modal-header"><h2>Add New</h2><button class="close-btn" onclick="hideAddChoice()">×</button></div><div class="choice-buttons"><button class="btn-primary" onclick="openForm('anime')">Add Anime</button><button class="btn-primary" onclick="openForm('animeBanners')">Add Banner</button></div></div></div>
+    <nav class="bottom-action-bar"><button id="nav-banners" class="bar-icon active" onclick="switchView('banners-view')">🖼️<span>Banners</span></button><button class="fab" onclick="showAddChoice()">+</button><button id="nav-anime" class="bar-icon" onclick="switchView('anime-view')">🎬<span>Anime</span></button></nav>
+    <div id="loader"><div class="spinner"></div></div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script>
+        const firebaseConfig = {
+          apiKey: "AIzaSyASOG_iJLTolJHK54Z4BpLpAimA4JALURY",
+          authDomain: "animeweb-b9a7b.firebaseapp.com",
+          projectId: "animeweb-b9a7b",
+          storageBucket: "animeweb-b9a7b.firebasestorage.app",
+          messagingSenderId: "920902736319",
+          appId: "1:920902736319:web:b0dff9ec9e298021bf290a"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        
+        const mainForm = document.getElementById('main-form');
+        const loader = document.getElementById('loader');
+        let lastActiveView = 'banners-view';
+
+        function switchView(viewId) {
+            lastActiveView = viewId;
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            document.querySelectorAll('.bar-icon').forEach(i => i.classList.remove('active'));
+            document.getElementById(`nav-${viewId.split('-')[0]}`).classList.add('active');
+        }
+
+        async function openForm(collection, mode = 'add', docId = null) {
+            hideAddChoice();
+            mainForm.reset();
+            document.getElementById('docId').value = docId;
+            document.getElementById('collectionName').value = collection;
+            document.getElementById('form-title').innerText = `${mode === 'edit' ? 'Edit' : 'Add New'} ${collection === 'anime' ? 'Anime' : 'Banner'}`;
+            
+            // Show/hide fields that are only for Anime
+            document.querySelectorAll('.for-anime-only').forEach(field => {
+                field.style.display = collection === 'anime' ? 'block' : 'none';
+            });
+
+            if (mode === 'edit') {
+                loader.style.display = 'flex';
+                const doc = await db.collection(collection).doc(docId).get();
+                const data = doc.data();
+                document.getElementById('title').value = data.title || '';
+                document.getElementById('imageUrl').value = data.imageUrl || '';
+                document.getElementById('description').value = data.description || '';
+                document.getElementById('channelBotLink').value = data.episodeLink || '';
+                
+                if (collection === 'anime') {
+                    document.getElementById('category').value = data.category || '';
+                    document.getElementById('language').value = data.language || '';
+                }
+                loader.style.display = 'none';
+            }
+            document.getElementById('form-view').style.display = 'block';
+        }
+        
+        mainForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            loader.style.display = 'flex';
+            const collection = document.getElementById('collectionName').value;
+            const docId = document.getElementById('docId').value;
+            
+            let data = {
+                title: document.getElementById('title').value,
+                imageUrl: document.getElementById('imageUrl').value,
+                description: document.getElementById('description').value,
+                episodeLink: document.getElementById('channelBotLink').value,
+            };
+
+            if (collection === 'anime') {
+                data.category = document.getElementById('category').value;
+                data.language = document.getElementById('language').value;
+            }
+
+            try {
+                if (docId) { await db.collection(collection).doc(docId).set(data, { merge: true }); }
+                else { await db.collection(collection).add(data); }
+                closeForm();
+                fetchCollectionData(collection);
+            } catch (err) { alert(err.message); }
+            finally { loader.style.display = 'none'; }
+        });
+        
+        function closeForm() { document.getElementById('form-view').style.display = 'none'; switchView(lastActiveView); }
+        function showAddChoice() { document.getElementById('add-choice-modal').classList.add('active'); }
+        function hideAddChoice() { document.getElementById('add-choice-modal').classList.remove('active'); }
+        async function fetchCollectionData(collectionName) { const listEl = document.getElementById(`${collectionName}-list`); try { const snapshot = await db.collection(collectionName).orderBy("title").get(); let html = ''; if (!snapshot.empty) { snapshot.forEach(doc => { const d = doc.data(); html += `<div class="list-item"><span>${d.title}</span><div><button onclick="openForm('${collectionName}','edit','${doc.id}')">✏️</button><button onclick="deleteDoc('${collectionName}','${doc.id}','${d.title}')">🗑️</button></div></div>`; }); } else { html = `<p>No data found.</p>`; } listEl.innerHTML = html; } catch (e) { listEl.innerHTML = `<p>Error loading data.</p>`; } }
+        async function deleteDoc(collection, docId, title) { if (confirm(`Delete "${title}"?`)) { await db.collection(collection).doc(docId).delete(); fetchCollectionData(collection); } }
+        
+        fetchAllData();
+        function fetchAllData() { fetchCollectionData('animeBanners'); fetchCollectionData('anime'); }
+    </script>
+</body>
+</html>
